@@ -16,6 +16,8 @@ export class MenuScene {
     this.running = true;
     this._onKey = this._onKey.bind(this);
     window.addEventListener('keydown', this._onKey);
+    this._onPointer = this._onPointer.bind(this);
+    this.canvas.addEventListener('pointerdown', this._onPointer);
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
   }
@@ -26,8 +28,32 @@ export class MenuScene {
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); this.options[this.selectedIndex].action(); }
   }
 
+  _onPointer(e) {
+    e.preventDefault();
+    // 把手指位置换算成画布坐标
+    const rect = this.canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / CANVAS_WIDTH, rect.height / CANVAS_HEIGHT);
+    const x = (e.clientX - rect.left - (rect.width - CANVAS_WIDTH * scale) / 2) / scale;
+    const y = (e.clientY - rect.top - (rect.height - CANVAS_HEIGHT * scale) / 2) / scale;
+
+    const pad = 30; // 扩大点击范围，手机上更好点
+    const index = this.options.findIndex((opt, i) => {
+      const top = 220 + i * 60;
+      return Math.abs(x - CANVAS_WIDTH / 2) <= 170 + pad && y >= top - pad && y <= top + 46 + pad;
+    });
+    if (index >= 0) {
+      this.selectedIndex = index;
+      this.options[index].action();
+    }
+  }
+
+  _removeListeners() {
+    window.removeEventListener('keydown', this._onKey);
+    this.canvas.removeEventListener('pointerdown', this._onPointer);
+  }
+
   _go(scene, extra = {}) {
-    this.running = false; window.removeEventListener('keydown', this._onKey);
+    this.running = false; this._removeListeners();
     this.switchScene(scene, extra);
   }
 
@@ -80,10 +106,10 @@ export class MenuScene {
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.font = '14px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('↑↓ 选择   Enter 确认', CANVAS_WIDTH / 2, CANVAS_HEIGHT - 20);
+    ctx.fillText('点击按钮开始比赛', CANVAS_WIDTH / 2, CANVAS_HEIGHT - 20);
 
     ctx.textAlign = 'start';
   }
 
-  destroy() { this.running = false; window.removeEventListener('keydown', this._onKey); }
+  destroy() { this.running = false; this._removeListeners(); }
 }
